@@ -1,31 +1,4 @@
-# Iftar Map · Islamabad pilot
-
-The **Islamabad pilot** tab coordinates an iftar meal handoff between a kitchen and a masjid, community group or organization running a drive. It uses the original Iftar Map and its visual controls. Faisal Masjid, Masjid F‑8/3 and Jamia Masjid Abbasia are real location landmarks. Organizers, box counts, meetup points and the demo clock are sample data.
-
-## Run the recording demo
-
-On Windows, extract the project and open **Start Demo.cmd**, or use Node.js 20 or later from the project directory.
-
-```sh
-node pilot-server.mjs
-```
-
-Open [the Islamabad pilot](http://127.0.0.1:5178/#pilot) on desktop. You can open a second browser window to see the shared board update. The local server saves the board to `.iftar-demo/state.json`. When served on GitHub Pages, the pilot uses browser storage. **Explore** opens the original city map.
-
-### Record one run
-
-1. Open **Report spare food**. The community kitchen at Faisal Masjid counts 68 packed boxes and keeps 50 for its own guests. Post the 18 spare boxes.
-2. The F‑8 community iftar reports that it needs 18 more boxes by 5:57 PM. Post the request. Show the map, five-minute road estimate, 5:49 PM arrival and eight-minute buffer.
-3. Offer the handoff. Amina can reach the kitchen in five minutes and has space for 24 boxes. Accept the run, confirm the 18 boxes at pickup, then show the receiving desk confirming the count. Hold on **18 boxes delivered**.
-4. Open **Why share spare food?** on the receipt if you want to show the Quran.com integration. The Arabic of Qur’an 7:31 loads from Quran.com, a Quran Foundation project. [Qur’an 7:31](https://quran.com/7/31)
-
-**Opening.** “Maghrib is half an hour away. One kitchen in Islamabad has 18 boxes to spare. A community iftar nearby is 18 short. Can one driver get the food there in time?”
-
-**Closing.** “The Prophet ﷺ taught that feeding someone who is breaking their fast earns a reward like theirs. This is how 18 spare boxes can become 18 meals for neighbours waiting for iftar.” [Jamiʿ at-Tirmidhi 807](https://sunnah.com/tirmidhi:807)
-
-The delivery check includes travel to pickup, kitchen readiness, loading, the estimated road trip, receiving time and a five-minute minimum buffer. Reserving boxes prevents duplicate allocations. Each volunteer can hold one active run, and the pilot map highlights one route at a time. The pilot uses recorded OSRM road estimates. The demo clock advances on pickup and delivery. Separate stations share state through the demo server. An open driver desk sees offers as the board updates. A real rollout would need organizer accounts, driver alerts and confirmation of local pickup and drop-off arrangements.
-
-## Original city explorer
+# Iftar Map
 
 A live map of community iftar drives in any city: find a seat at iftar, share extra meals, volunteer for a shift, and track meal handoffs from kitchen to table.
 
