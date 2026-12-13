@@ -757,7 +757,7 @@ function playIntro() {
 }
 function renderLanding() {
   const m = switching ? null : matches()[0];
-  setHTML($('#strip'), !m ? `<div class="strip-in"><div class="side s"><strong>${switching ? 'Finding iftars nearby…' : 'Every iftar that can be reached tonight is covered.'}</strong></div></div>` : `<div class="strip-in">
+  setHTML($('#strip'), !m ? `<div class="strip-in"><div class="side s"><strong>${switching ? 'Finding iftars nearby…' : 'Every iftar that can be reached tonight is covered.'}</strong></div>${simOn() && !switching ? '<button class="btn gold" data-act="reset">Restart sample evening</button>' : ''}</div>` : `<div class="strip-in">
     <div class="side s"><b>${m.spare}</b><div><strong>extra at ${esc(m.from.name)}</strong><small>${m.from.prepared} packed, ${m.from.expected} for their own guests</small></div></div>
     <div class="road"><div class="road-l"><span class="road-t">${icon('truck')}</span></div><span>${esc(legLabel(m.from, m.to))}<b>Arrives ${esc(fmtT(m.plan.arr))}, ${m.plan.early} min early</b></span></div>
     <div class="side n"><b>${m.short}</b><div><strong>short at ${esc(m.to.name)}</strong><small>${m.to.expected} guests, ${m.to.prepared} meals ready</small></div></div>
@@ -871,6 +871,26 @@ function runHTML(h) {
   return `<article class="run s${h.step}"><div class="run-t"><div class="run-n">${h.step === 3 ? h.got : h.meals}</div><div><h3>${esc(f.name)} to ${esc(t.name)}</h3><p>${esc(runStatus(h, f, t))}</p></div><div class="run-a">${act}</div></div>
     <ol class="stops">${S.map(([l, x], i) => `<li class="${h.step >= i ? 'done' : ''}">${i < 3 ? `<i ${seg(i)}></i>` : ''}<b>${esc(l)}</b>${esc(x)}</li>`).join('')}</ol></article>`;
 }
+/* ---------- giving: live food campaigns from LaunchGood, through api/campaigns.js ---------- */
+const CC = { Pakistan: 'PK', 'United Arab Emirates': 'AE', 'Saudi Arabia': 'SA', 'Türkiye': 'TR', Egypt: 'EG', 'United Kingdom': 'GB', 'United States': 'US', Canada: 'CA', Indonesia: 'ID', Malaysia: 'MY', Bangladesh: 'BD', Australia: 'AU', India: 'IN' };
+const giving = {};
+function loadGiving() {
+  const k = CC[CITY.country] || ''; if (giving[k]) return giving[k].list; giving[k] = { list: [] };
+  fetch(`api/campaigns?country=${k}`).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)))
+    .then(({ campaigns }) => { giving[k].list = campaigns.filter(c => /^https:\/\/([\w-]+\.)*launchgood\.com\//.test(c.url)); if (view() === 'handoffs') renderHandoffs(); })
+    .catch(() => { /* no server or no key: the section stays hidden */ });
+  return giving[k].list;
+}
+const money = m => { try { const f = new Intl.NumberFormat('en', { style: 'currency', currency: m.currency, maximumFractionDigits: 0 }), d = new Intl.NumberFormat('en', { style: 'currency', currency: m.currency }).resolvedOptions().maximumFractionDigits; return f.format(m.amountMinor / 10 ** d); } catch (e) { return ''; } };
+function givingHTML(ms, ups) {
+  const list = loadGiving(); if (!list.length) return '';
+  const left = ups.reduce((a, d) => a + openNeed(d), 0) - ms.reduce((a, m) => a + m.send, 0);
+  return `<div class="sec" id="giving"><h3>When food can’t get there, you can still give</h3><p>${left > 0 ? `${left} meals are still short tonight with no kitchen close enough. ` : ''}These are live food campaigns on LaunchGood. They aren’t linked to the sample iftars above.</p></div>`
+    + list.map(c => { const img = /^https:\/\//.test(c.image || '') ? c.image : '', pc = clamp(c.percent || 0, 0, 100); return `<article class="give">${img ? `<img src="${esc(img)}" alt="" width="148" height="88" loading="lazy" referrerpolicy="no-referrer">` : '<span></span>'}
+      <div><h4>${esc(c.name)}</h4><p>${[c.by && `By ${esc(c.by)}`, c.zakatVerified && 'zakat verified'].filter(Boolean).join(', ')}</p></div>
+      <div><p><b>${esc(money(c.raised))}</b> raised${c.goal ? ` of ${esc(money(c.goal))}` : ''}</p>${c.goal ? `<div class="bar"><i style="--p:${pc / 100}"></i></div>` : ''}</div>
+      <a class="btn gold" href="${esc(c.url)}" target="_blank" rel="noopener">Give on LaunchGood</a></article>`; }).join('');
+}
 function renderHandoffs() {
   const ms = matches(), late = tooLate(ms), runs = st.hand.slice().reverse().sort((a, b) => (a.step === 3) - (b.step === 3)), ups = upcoming();
   const html = vhead('Deliveries', 'Extra meals go to the closest iftar that’s short, as long as they arrive before maghrib.', roleSwitch())
@@ -881,7 +901,8 @@ function renderHandoffs() {
       <div><h4>${esc(m.to.name)}</h4>${countBar(m.to)}</div>
       <button class="btn gold" data-act="hand" data-f="${esc(m.from.id)}" data-t="${esc(m.to.id)}" data-n="${m.send}">Send ${m.send} meals</button></article>`).join('')}</div>`
       : emptyBox(ups.some(d => openNeed(d) > 0) ? 'No extra meals can reach a short iftar in time right now.' : 'Every iftar is covered.', 'When a kitchen counts extra meals, the match shows up here.') + (simOn() && !runs.some(h => h.step < 3) ? '<button class="btn" data-act="reset">Restart sample evening</button>' : ''))
-    + (late.length ? `<div class="sec"><h3>Too late tonight</h3><p>We only send a driver when the food lands at least ${BUFFER} minutes before maghrib.</p></div>${late.map(x => `<article class="pair late"><div><h4>${esc(x.from.name)}</h4>${countBar(x.from)}</div><div><p class="pair-d"><b>Not offered.</b> ${esc(lateWhy(x))}</p></div><div><h4>${esc(x.to.name)}</h4>${countBar(x.to)}</div><span></span></article>`).join('')}` : '');
+    + (late.length ? `<div class="sec"><h3>Too late tonight</h3><p>We only send a driver when the food lands at least ${BUFFER} minutes before maghrib.</p></div>${late.map(x => `<article class="pair late"><div><h4>${esc(x.from.name)}</h4>${countBar(x.from)}</div><div><p class="pair-d"><b>Not offered.</b> ${esc(lateWhy(x))}</p></div><div><h4>${esc(x.to.name)}</h4>${countBar(x.to)}</div><span></span></article>`).join('')}` : '')
+    + givingHTML(ms, ups);
   setHTML($('#v-handoffs'), html);
 }
 
@@ -902,6 +923,37 @@ function job() {
 }
 function etaText() { const j = job(); if (!j || !j.h.plan) return ''; const to = j.h.step === 1 ? j.h.plan.pick : j.h.plan.arr, m = Math.max(0, Math.ceil((to - now()) / MIN)); return m ? `${m} min` : 'Here'; }
 let jobKey = '';
+/* ================= the verse shown once the food is received ================= */
+// Qur’an 76:8, its translation, recitation and word timings all come live from Quran.com. If it can't be reached, the screen works without it.
+const VERSE = { key: '76:8', url: 'https://quran.com/76/8', translation: 85, reciter: 7 };
+let verse = null, verseAsked = false, recital = null;
+function loadVerse() {
+  if (verseAsked) return; verseAsked = true;
+  fetch(`https://api.quran.com/api/v4/verses/by_key/${VERSE.key}?fields=text_uthmani&translations=${VERSE.translation}&audio=${VERSE.reciter}`)
+    .then(r => r.ok ? r.json() : Promise.reject(new Error(r.status))).then(({ verse: v }) => {
+      const words = v.text_uthmani.trim().split(/\s+/), seg = (v.audio && v.audio.segments) || [];
+      verse = { words, text: v.translations[0].text.replace(/<sup[\s\S]*?<\/sup>/g, '').replace(/<[^>]+>/g, '').trim(), seg: seg.length === words.length ? seg : [], audio: v.audio ? new URL(v.audio.url, 'https://verses.quran.com/').href : '' };
+      if (document.fonts) document.fonts.load('32px "Amiri Quran"', v.text_uthmani).catch(() => {});
+      if (view() === 'drive') renderDrive();
+    }).catch(() => { setTimeout(() => { verseAsked = false; }, 15000); });
+}
+const reciting = () => !!recital && !recital.paused && !recital.ended;
+function verseHTML() {
+  return `<figure class="verse" id="verse"><p lang="ar" dir="rtl">${verse.words.map(w => `<span>${esc(w)}</span>`).join(' ')}</p><blockquote>${esc(verse.text)}</blockquote>
+    <figcaption>${verse.audio ? `<button class="btn sm" data-act="recite">${reciting() ? 'Pause' : 'Listen'}</button>` : ''}<span>Qur’an 76:8 from <a href="${VERSE.url}" target="_blank" rel="noopener">Quran.com</a><br>Translation by M.A.S. Abdel Haleem</span></figcaption></figure>`;
+}
+function stopRecital() { if (recital) { recital.pause(); recital = null; } }
+// each word lights up as it is recited
+function followRecital() {
+  const t = recital ? recital.currentTime * 1000 : -1, on = reciting();
+  document.querySelectorAll('#verse p span').forEach((w, i) => { const g = verse.seg[i]; w.classList.toggle('on', on && !!g && t >= g[2] && t < (verse.seg[i + 1] ? verse.seg[i + 1][2] : g[3])); });
+  if (on) requestAnimationFrame(followRecital);
+}
+function recite() {
+  if (reciting()) { recital.pause(); return; }
+  if (!recital) { recital = new Audio(verse.audio); ['playing', 'pause', 'ended'].forEach(k => recital.addEventListener(k, () => { if (view() === 'drive') renderDrive(); followRecital(); })); }
+  recital.play().catch(() => { stopRecital(); toast('The recitation couldn’t play. Check your connection.'); renderDrive(); });
+}
 function renderDrive() {
   const j = job(), box = $('#dpanel'); if (!box) return;
   if (!j) {
@@ -932,8 +984,9 @@ function renderDrive() {
       body = `<div><h2>${here ? 'Hand over the boxes' : `Take ${h.meals} meals to ${esc(t.sector)}`}</h2><p>${here ? `${esc(t.host || 'The host')} is counting them now. The delivery closes when they confirm.` : `Meet ${esc(t.host || 'the host')} at ${esc(t.place)}.`}</p></div>
         ${here ? `<div class="eta"><b>${Math.max(0, Math.floor((at(t) - now()) / MIN))} min</b><span>still to go until maghrib</span></div><div class="bar"><i style="--p:1"></i></div>` : eta(`to arrival at ${fmtT(pl.arr)}`)}${legs(2)}
         <div class="dp-b">${here ? '<button class="btn lg block" disabled>Waiting for the host to confirm</button>' : `${simOn() ? '' : `<button class="btn gold lg block" data-act="arrived" data-id="${esc(h.id)}">I’ve arrived</button>`}${nav(t)}`}</div>`;
-    } else body = `<div><h2>${h.got} meals delivered</h2><p>${esc(t.host || 'The host')} confirmed them at ${esc(fmtT(h.t[3]))}, ${Math.max(0, Math.floor((at(t) - h.t[3]) / MIN))} minutes before maghrib. May Allah reward you.</p></div>${legs(2)}
+    } else body = `<div><h2>${h.got} meals delivered</h2><p>${esc(t.host || 'The host')} confirmed them at ${esc(fmtT(h.t[3]))}, ${Math.max(0, Math.floor((at(t) - h.t[3]) / MIN))} minutes before maghrib. May Allah reward you.</p></div>${verse ? verseHTML() : legs(2)}
         <div class="dp-b"><button class="btn gold lg block" data-act="rundone" data-id="${esc(h.id)}">Ready for another</button></div>`;
+    if (h.step > 0) loadVerse();
     setHTML(box, `<div class="dp">${roleSwitch()}${body}</div>`);
   }
   const k = j ? j.h.id + (j.h.step === 0 ? 'a' : j.h.step === 3 ? 'c' : 'b') : 'none'; renderMarkers(); drawRoutes(); placeCar();
@@ -1312,7 +1365,7 @@ function showView() {
   ['handoffs', 'volunteer', 'seats'].forEach(k => $('#v-' + k).hidden = k !== v);
   $('#v-explore').hidden = !onMap; $('#shell').dataset.mode = v === 'drive' ? 'drive' : 'explore';
   if (v !== 'explore') $('#how').hidden = true;
-  renderTabs(); overHero(); renderNav();
+  renderTabs(); overHero(); renderNav(); if (v !== 'drive') stopRecital();
   if (onMap) { startMap(); fitMapBox(); if (map && styleReady && flat !== (v === 'drive')) applyTerrain(); }
   if (v === 'explore') { renderLanding(); renderPanel(); placeCar(); if (changed) { jobKey = ''; fitAll(false); } }
   if (v === 'drive') { if (changed) { closePopup(); st.sel = null; jobKey = ''; } renderDrive(); }
@@ -1355,7 +1408,8 @@ function handleAct(e) {
     case 'follow': if (follow) { follow = false; camRig = null; renderNav(); fitJob(); } else followCar(); break;
     case 'volrun': { pull(); const f = byId(b.dataset.f), t = byId(b.dataset.t), n = Math.min(+b.dataset.n, openShare(f), openNeed(t)); if (n < 1) { refresh(); break; }
       const h = { id: uid(), from: f.id, to: t.id, meals: n, step: 0, t: [now()] }; st.hand.push(h); me.pick = h.id; saveMe(); save(); refresh(); break; }
-    case 'rundone': me.seen.push(id); saveMe(); jobKey = ''; refresh(); break;
+    case 'recite': recite(); break;
+    case 'rundone': stopRecital(); me.seen.push(id); saveMe(); jobKey = ''; refresh(); break;
     case 'nextoffer': { const o = st.hand.filter(h => h.step === 0), i = o.findIndex(h => h.id === id); me.pick = o[(i + 1) % o.length].id; saveMe(); renderDrive(); break; }
     case 'receive': receiveRun(id, +$('#got-' + id).value); break;
     case 'bump': { const i = $('input', b.parentElement); i.value = clamp((+i.value || 0) + +b.dataset.n, +(i.min || 0), +(i.max || 999)); if (i.id === 'dCap') { me.cap = +i.value; saveMe(); } break; }
