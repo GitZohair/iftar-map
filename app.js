@@ -381,7 +381,7 @@ function addOverlays() {
 function animateDash() {
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   let i = 0; clearInterval(dashTimer);
-  dashTimer = setInterval(() => { if (styleReady && map.getLayer('route-line') && view() === 'explore') { i = (i + 1) % DASH.length; map.setPaintProperty('route-line', 'line-dasharray', DASH[i]); } }, 70);
+  dashTimer = setInterval(() => { if (styleReady && map.getLayer('route-line') && ['explore', 'pilot'].includes(view())) { i = (i + 1) % DASH.length; map.setPaintProperty('route-line', 'line-dasharray', DASH[i]); } }, 70);
 }
 function initMap() {
   map = new maplibregl.Map({ container: 'map', style: styleFor(st.layer), center: [CITY.lng, CITY.lat], zoom: 12.6, pitch: tiltOn() ? 55 : 0, bearing: tiltOn() ? -18 : 0, maxPitch: 75,
@@ -421,6 +421,7 @@ function markerHTML(d) {
 }
 function renderMarkers() {
   if (!map) return;
+  if (view() === 'pilot') { drawPilotPins(); return; }
   markers.forEach(m => m.remove()); markers = [];
   for (const d of visible()) {
     const el = document.createElement('button');
@@ -435,6 +436,12 @@ function renderMarkers() {
 let ringLbl = null;
 function drawRings() {
   if (!map) return;
+  if (view() === 'pilot') {
+    if (styleReady) map.getSource('rings')?.setData({ type: 'FeatureCollection', features: [] });
+    ringLbl?.remove();
+    ringLbl = null;
+    return;
+  }
   const v = visible().filter(d => !ended(d));
   const feats = v.map(d => ({ type: 'Feature', properties: { c: COL[status(d)], on: st.sel === d.id }, geometry: { type: 'Polygon', coordinates: [circle(d.lat, d.lng, radiusOf(d))] } }));
   feats.sort((a, b) => a.properties.on - b.properties.on);
@@ -449,6 +456,7 @@ function drawRings() {
 }
 function drawRoutes() {
   if (!map) return;
+  if (view() === 'pilot') { drawPilotRoute(); return; }
   routeMarks.forEach(m => m.remove()); routeMarks = [];
   const ids = new Set(visible().map(d => d.id));
   const list = st.when === 'past' ? [] : matches().filter(m => ids.has(m.from.id) && ids.has(m.to.id)).map(m => ({ a: m.from, b: m.to, n: m.send, live: false }))
@@ -484,6 +492,7 @@ function openPopup(d) {
 function closePopup() { suppressClose = true; popup && popup.remove(); popupFor = null; suppressClose = false; }
 function fitAll(animate = true) {
   if (!map) return;
+  if (view() === 'pilot') { fitPilot(animate); return; }
   const v = visible(); if (!v.length) return;
   map.resize();
   const b = new maplibregl.LngLatBounds(); v.forEach(d => b.extend([d.lng, d.lat]));
@@ -699,8 +708,8 @@ async function toggleRemind() {
 }
 function renderTabs() {
   const v = view(), pend = st.hand.filter(h => h.step < 3).length;
-  const I = { explore: 'map', handoffs: 'truck', volunteer: 'hand', seats: 'seat' };
-  $('#tabs').innerHTML = VIEWS.map(k => `<a href="#${k}"${v === k ? ' aria-current="page"' : ''}>${icon(I[k])}<span>${esc(T(k))}</span>${k === 'handoffs' && pend ? `<span class="badge">${pend}</span>` : ''}</a>`).join('');
+  const I = { explore: 'map', handoffs: 'truck', volunteer: 'hand', seats: 'seat', pilot: 'nav' };
+  $('#tabs').innerHTML = VIEWS.map(k => `<a href="#${k}"${v === k ? ' aria-current="page"' : ''}>${icon(I[k])}<span>${k === 'pilot' ? 'Islamabad pilot' : esc(T(k))}</span>${k === 'handoffs' && pend ? `<span class="badge">${pend}</span>` : ''}</a>`).join('');
 }
 function applyI18n() {
   document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr';
@@ -1061,11 +1070,96 @@ function driveDlg(d) {
 }
 
 /* ================= routing between views ================= */
-const VIEWS = ['explore', 'handoffs', 'volunteer', 'seats'];
+const VIEWS = ['explore', 'handoffs', 'volunteer', 'seats', 'pilot'];
 const view = () => { const h = location.hash.slice(1); return VIEWS.includes(h) ? h : 'explore'; };
+const mapWrap = $('.mapwrap', $('#shell'));
+const pilotSlot = $('#pilot-map-slot');
+let explorerCamera;
+let pilotMap = { sites: [], focus: null };
+let focusedPilotSite;
+
+function fitPilot(animate = false) {
+  if (!map || !pilotMap.sites.length) return;
+  const bounds = new maplibregl.LngLatBounds();
+  pilotMap.sites.forEach(site => bounds.extend([site.lng, site.lat]));
+  map.resize();
+  map.fitBounds(bounds, { padding: { top: 103, bottom: 40, left: 72, right: 102 }, maxZoom: 15.4, duration: animate ? 700 : 0,
+    pitch: tiltOn() ? 43 : 0, bearing: tiltOn() ? -18 : 0 });
+}
+
+function drawPilotPins() {
+  markers.forEach(marker => marker.remove());
+  markers = [];
+  const visibleSite = focusedPilotSite || pilotMap.focus?.to;
+  for (const site of pilotMap.sites) {
+    const kind = site.need ? 'need' : site.spare ? 'share' : site.posted ? 'cov' : 'unk';
+    const label = site.need ? `${site.need} needed` : site.spare ? `${site.spare} spare` : site.posted ? 'Count posted' : 'Awaiting count';
+    const compact = site.id === 'abbasia' && visibleSite !== 'abbasia' || site.id === 'f83' && visibleSite === 'abbasia';
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = `mkw pilot-pin${compact ? ' compact-pin' : ''}`;
+    el.dataset.site = site.id;
+    el.setAttribute('aria-label', `${site.name} · ${label}`);
+    el.title = `${site.name} · ${label}`;
+    el.innerHTML = `<div class="mk ${kind}" style="--c:${COL[kind]}"><div class="mk-b"><span class="mi">${icon(ICON[kind])}</span><span class="mk-t"><b>${esc(site.name)}</b><small>${esc(label)}</small></span></div><div class="mk-tail"></div><div class="mk-dot"></div></div>`;
+    el.onclick = event => {
+      event.stopPropagation();
+      document.dispatchEvent(new CustomEvent('iftar:pilot-site', { detail: site.id }));
+    };
+    markers.push(new maplibregl.Marker({ element: el, anchor: 'bottom', opacityWhenCovered: '1' })
+      .setLngLat([site.lng, site.lat]).addTo(map));
+  }
+  drawRings();
+}
+
+function drawPilotRoute() {
+  routeMarks.forEach(marker => marker.remove());
+  routeMarks = [];
+  const { focus } = pilotMap;
+  const features = [];
+  if (focus) {
+    features.push({ type: 'Feature', properties: { c: focus.live ? '#34d399' : '#f4c46a' },
+      geometry: { type: 'LineString', coordinates: focus.trip.coordinates } });
+  }
+  if (styleReady) map.getSource('routes')?.setData({ type: 'FeatureCollection', features });
+}
+
+document.addEventListener('iftar:pilot-map', event => {
+  const first = !pilotMap.sites.length;
+  pilotMap = event.detail;
+  if (!map || view() !== 'pilot') return;
+  drawPilotPins();
+  drawPilotRoute();
+  if (first) fitPilot();
+});
+document.addEventListener('iftar:pilot-focus', event => {
+  const site = pilotMap.sites.find(entry => entry.id === event.detail);
+  if (!site || !map || view() !== 'pilot') return;
+  focusedPilotSite = site.id;
+  drawPilotPins();
+});
+
 function showView() {
   const v = view();
+  const isPilot = v === 'pilot';
+  $('#hero').hidden = isPilot;
   VIEWS.forEach(k => $('#v-' + k).hidden = k !== v);
+  if (isPilot && mapWrap.parentElement !== pilotSlot) {
+    if (map) {
+      explorerCamera = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+      closePopup();
+      map.setMaxBounds(null);
+    }
+    pilotSlot.append(mapWrap);
+    if (map) { fitPilot(); drawPilotPins(); drawPilotRoute(); }
+  } else if (!isPilot && mapWrap.parentElement === pilotSlot) {
+    $('#shell').prepend(mapWrap);
+    if (map) {
+      map.setMaxBounds(cityBounds());
+      if (explorerCamera) map.jumpTo(explorerCamera);
+      renderPanel();
+    }
+  }
   renderTabs();
   if (v === 'explore') { renderPanel(); setTimeout(() => map && map.resize(), 30); }
   if (v === 'handoffs') renderHandoffs();

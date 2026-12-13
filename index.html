@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap">
+<link rel="stylesheet" href="pilot.css">
 </head>
 <body>
 <a class="skip" href="#main" data-t="skip">Skip to content</a>
@@ -172,6 +174,33 @@
   </section>
 
   <section class="view" id="v-handoffs" hidden></section>
+  <section class="view pilot" id="v-pilot" hidden aria-labelledby="pilot-title">
+    <header class="pilot-head">
+      <div class="pilot-title"><span lang="ar" dir="rtl" aria-hidden="true">إفطار</span><div><h1 id="pilot-title">Islamabad pilot</h1><p>Share spare meals between local masjids and community drives.</p></div></div>
+      <div class="pilot-timing"><span id="session">Demo session</span><div><strong id="demo-clock">5:32 PM</strong> <span>PKT · Maghrib <b id="maghrib">6:02 PM</b></span></div></div>
+      <button class="button secondary" id="reset" type="button">Reset demo</button>
+    </header>
+    <section class="metrics" id="metrics" aria-label="Meal totals"></section>
+
+    <div class="workspace">
+      <section class="card map-card" aria-labelledby="pilot-map-title">
+        <div class="section-head"><div><h2 id="pilot-map-title">Pilot locations</h2><p>Masjid landmarks · sample operations</p></div></div>
+        <div id="pilot-map-slot" class="pilot-map-slot"></div>
+        <div id="locations" class="locations"></div>
+      </section>
+      <section class="card operations" aria-labelledby="operations-title" id="operations">
+        <div class="section-head"><div><h2 id="operations-title">Dispatch desk</h2><p>Post counts, match a route and confirm each handoff.</p></div><span class="step-tag" id="step-tag" hidden></span></div>
+        <div class="roles" id="roles" aria-label="Demo workstations"></div>
+        <div class="operation-body" id="operation-body"></div>
+        <p id="feedback" class="feedback" role="status"></p>
+      </section>
+    </div>
+
+    <section class="handoff-board" aria-labelledby="handoff-heading">
+      <div class="section-head board-head"><div><h2 id="handoff-heading">Meal handoffs</h2><p>Open a card to see the route, assigned driver and confirmations.</p></div><p id="job-total"></p></div>
+      <div class="board" id="board" aria-label="Handoff progress board"></div>
+    </section>
+  </section>
   <section class="view" id="v-volunteer" hidden></section>
   <section class="view" id="v-seats" hidden></section>
 </main>
@@ -235,6 +264,7 @@
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="i18n.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
+<script type="module" src="pilot.mjs"></script>
 </body>
 </html>
