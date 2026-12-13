@@ -555,5 +555,40 @@ h1 span{display:block}
   .pair,.run-t,.scard,.form2,.shift{grid-template-columns:1fr}.stops{grid-template-columns:1fr 1fr;gap:18px 0}.fg3{grid-template-columns:1fr}
   .foot-in{flex-wrap:wrap}
 }
+@media (max-width:820px){
+  .top-in{padding:0 16px}.top-r{gap:6px}.brand{gap:7px}.brand-name{font-size:22px;white-space:nowrap}.brand-mark svg{width:22px;height:22px}
+  .clock{padding:0 6px}.top-r .btn.sm{padding:0 10px;font-size:13px}
+  .tabs{gap:20px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+  .hero h1{font-size:clamp(34px,10.6vw,64px)}.lead{font-size:17px;margin:14px 0 22px}
+  .hero-in{padding-bottom:64vw}
+  .cta{flex-wrap:nowrap;gap:10px}.cta .btn{flex:1;padding:0 10px;font-size:15.5px}
+  .cd-n{font-size:84px}
+  .how .tl-b i:not(.free){font-size:0}.how .tl-l .st{display:none}.how .tl-l b{font-size:16px}
+  .shell{overflow:visible}.panel,#dpanel{contain:none;border-right:0}
+  .mapwrap{height:calc((100svh - var(--hh)) * .62);overflow:hidden}
+  .mapwrap .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{display:none}
+  .shell[data-mode=drive] .mapwrap{height:calc((100svh - var(--hh)) * .5)}
+  .shell[data-mode=drive] .mctl{display:none}
+  .nav{left:12px;right:12px;top:12px}.sign{flex:1;min-width:0;max-width:none}
+  .nav .btn{position:absolute;right:0;top:calc(100% + 8px)}
+  .dp{padding:16px 20px 0;gap:16px}.dp h2{font-size:34px}
+  .dp-b{position:sticky;bottom:0;z-index:2;margin:0 -20px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+  .dp:has(.verse) .dp-b{position:static;border-top:0;padding-top:0}
+  .dp-f{grid-template-columns:1fr 1fr}
+  .mrow .btn.xs{height:40px;padding:0 14px}.lhead select{height:40px;font-size:14px}
+  .layers button{height:40px}
+  .run{padding:22px 20px;gap:22px}.run-t{gap:14px}.run-t h3{font-size:26px}
+  .run-a a[target=_blank]{display:none}.run-a .btn{flex:1;height:46px}.run-a .stepper{height:46px}
+  .give{grid-template-columns:104px minmax(0,1fr);gap:14px 16px}.give img{width:104px;height:72px}.give>div:nth-of-type(2),.give .btn{grid-column:1/-1}
+  .rtabs{overflow-x:auto;gap:20px;scrollbar-width:none}.rtabs::-webkit-scrollbar{display:none}.rtabs .seg{flex:none;white-space:nowrap}
+  .shift{gap:12px}.shift>:last-child{justify-content:flex-start}.shift .btn{height:40px}
+  .modal{padding:12px}.modal-card{max-height:calc(100svh - 24px)}
+  .mh{padding:20px 20px 14px}.mb{padding-left:20px;padding-right:20px}
+  .mf{padding:14px 20px;flex-wrap:wrap-reverse}.mf .err:empty{display:none}.mf .btn{height:46px;padding:0 12px}.mf .btn.gold{flex:1 1 auto}
+  .modal-card input:not([type=checkbox]):not([type=radio]),.modal-card select,.modal-card textarea,.search input,.dp input{font-size:16px}
+  .share-box{grid-template-columns:minmax(0,1fr);justify-items:center}
+  .toasts{left:16px;right:16px;translate:none;bottom:20px}
+}
+@media (max-width:374px){.brand-mark{display:none}.tabs{gap:15px}}
 html.calm{scroll-behavior:auto}
 .calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important}

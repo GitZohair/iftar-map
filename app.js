@@ -484,7 +484,7 @@ function pin(el, anchor, o = {}) {
 }
 function initMap() {
   map = new maplibregl.Map({ container: 'map', style: styleFor(st.layer), center: [CITY.lng, CITY.lat], zoom: 12.6, pitch: tiltOn() ? 55 : 0, bearing: tiltOn() ? -18 : 0, maxPitch: 75,
-    maxBounds: cityBounds(), attributionControl: false, dragRotate: true, cooperativeGestures: false, fadeDuration: 200, trackResize: false, pixelRatio: Math.min(devicePixelRatio || 1, 1), maxTileCacheSize: 400 });
+    maxBounds: cityBounds(), attributionControl: false, dragRotate: true, cooperativeGestures: phone(), fadeDuration: 200, trackResize: false, pixelRatio: Math.min(devicePixelRatio || 1, phone() ? 2 : 1), maxTileCacheSize: 400 });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
   map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
   map.on('style.load', () => { styleReady = true; addOverlays(); applyTerrain(); drawRoutes(); drawRings(); if (camWait) { const f = camWait; camWait = null; f(); } });
@@ -515,6 +515,7 @@ function setTilt() {
   moveCam(() => map.easeTo(st.tilt ? { pitch: 55, bearing: -18, duration: 1200, essential: true } : { pitch: 0, bearing: 0, duration: 900, essential: true }));
 }
 // how much of the map the floating panel covers (desktop only)
+const phone = () => matchMedia('(max-width:820px)').matches;
 const panelPad = () => { const pn = document.getElementById(view() === 'drive' ? 'dpanel' : 'panel'); return pn && getComputedStyle(pn).position === 'absolute' ? pn.offsetWidth : 0; };
 // zoom that frames a drive's whole service area
 const ringZoom = d => { const h = map.getContainer().clientHeight || 700, mpp = 2 * radiusOf(d) * 1000 / (h * .62); return clamp(Math.log2(156543.03 * Math.cos(d.lat * Math.PI / 180) / mpp) - (tiltOn() ? .6 : 0), 13.4, 15.8); };
@@ -713,7 +714,8 @@ function select(id, src) {
   if (src === 'list' && st.sel === id) { st.sel = null; renderList(); renderMarkers(); closePopup(); return; }
   st.sel = id; renderList(); renderMarkers();
   if (!map || !d) return;
-  if (src === 'map') { const el = document.getElementById('d-' + id); if (el) $('#pscroll').scrollTo({ top: el.offsetTop - 8, behavior: 'smooth' }); }
+  if (src === 'list' && phone()) $('#shell').scrollIntoView({ behavior: 'smooth' }); // the map sits above the list on a phone
+  if (src === 'map' && !phone()) { const el = document.getElementById('d-' + id); if (el) $('#pscroll').scrollTo({ top: el.offsetTop - 8, behavior: 'smooth' }); }
   moveCam(() => map.flyTo({ center: [d.lng, d.lat], zoom: ringZoom(d), offset: [panelOffset(), 30], pitch: tiltOn() ? 55 : 0, duration: 1500, essential: true }));
   openPopup(d);
 }
