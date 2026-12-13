@@ -1,69 +1,51 @@
 # Iftar Map
 
-A live map of community iftar drives in any city: find a seat at iftar, share extra meals, volunteer for a shift, and follow each delivery from kitchen to table.
+Iftar Map shows which kitchens have meals to spare, which iftars are running short, and which deliveries volunteers can make before Maghrib. It was built for the [BuildGood Social Good track](https://build.launchgood.com/tracks#social-good).
 
-**Live site:** https://m-oiz.github.io/iftar-map/
+[Open the live demo](https://iftar-map.vercel.app/)
 
-## Features
+## Try a delivery
 
-- **Explore**: a 3D map (night, streets and satellite styles) of every drive, each with its service-area ring, real road routes and drive times, and smart matches from kitchens with spare meals to drives that are short.
-- **Deliveries**: a kitchen's extra is what it packed minus its own guests and a few held back. Each pairing adds up the trip to the kitchen, loading, the drive in iftar traffic and the handover, and is only offered if the food lands at least 10 minutes before maghrib. Runs that would be late are shown as turned down.
-- **Driver**: accept a request, follow turn-by-turn directions to the kitchen and the drop-off, then the host confirms the boxes. Organizer and driver tabs in the same browser stay in sync.
-- **Sample evening**: the demo runs on sample iftars and a simulated clock that starts an hour before maghrib, with drives sped up. Switch to real time on the first screen, or use "Restart sample evening" in the footer.
-- **Give**: when meals can't reach an iftar in time, Deliveries lists live food campaigns from the LaunchGood API.
-- **Volunteer**: shifts grouped by day (with Hijri dates), with Driver, Serving and Set-up roles you can claim.
-- **Guest seats**: reserve a seat and get a boarding-pass style reservation with a code.
-- **Any city**: pick from 14 cities or search any city worldwide, or use your location. Iftar and sehri times follow the city's own time zone, and the map is seeded with real mosques and community centres from OpenStreetMap.
-- **Extras**: a countdown to iftar, the weather at iftar time, a Ramadan countdown, and reminders.
+1. Open **Deliveries** in the sample evening. Choose a suggested match and select **Send meals** to request a driver.
+2. Select **Driver in new tab**, enter a driver name and how many boxes you can carry, then select **Accept delivery**. Follow the simulated route to pickup and confirm the number of boxes loaded.
+3. Follow the route to drop-off. Return to **Deliveries** and select **Confirm received** to record how many boxes arrived.
 
-## Run it locally
+The sample evening starts an hour before Maghrib and speeds up travel. It starts with Islamabad, and the demo highlights places and routes with sample counts. Keep both tabs in the same browser so they share the same delivery state. Use **Restart sample evening** in the footer for a fresh run, or switch to real time on the first screen. The demo is available without an account.
 
-It's a static site with no build step. From this folder:
+## What else you can do
 
-```
+- Use **Explore** to see nearby iftar drives, service areas and road routes on the 3D map. Switch between Night, Streets and Satellite or choose a different city.
+- Use **Guest seats** to reserve a place at iftar and get a confirmation code.
+- Use **Volunteer** to claim a driving, serving or setup shift. Shifts are grouped by day, with Hijri dates.
+- Scroll down in **Deliveries** to browse live food campaigns on LaunchGood. Campaign listings are independent of the sample iftars, and donation links open on LaunchGood.
+- Open the driver's completed delivery to read or listen to [Qur’an 76:8 on Quran.com](https://quran.com/76/8), with the translation credited to M. A. S. Abdel Haleem.
+
+## How deliveries are matched
+
+Available meals are the packed count minus the kitchen’s expected guests, its reserve and boxes already committed. The delivery estimate includes time to reach the kitchen, load the boxes, drive to the destination and hand them over. It applies an iftar traffic allowance to estimated road times. Runs are offered when the estimated arrival is at least 10 minutes before Maghrib. **Too late tonight** explains why other pairings could miss the cutoff.
+
+Drive counts, reservations, shift claims and delivery progress are saved in the current browser. The organizer and driver views stay in sync across its tabs. Cross-device dispatch would require a shared backend and a way for both roles to access the same job.
+
+## Run locally or deploy
+
+Start a static server from the project folder. The frontend has no build step.
+
+```sh
 python -m http.server 5178
 ```
 
-Then open http://localhost:5178. Location access needs `localhost` or `https`, so use a local server rather than opening the file directly.
+Open [localhost:5178](http://localhost:5178/). Browser location access requires localhost or HTTPS. The map and demo workflow work with static hosting. Live LaunchGood listings are available on deployments serving `/api/campaigns`.
 
-## Project files
+The public demo runs on Vercel. To enable the campaign function on another Vercel deployment, create a [LaunchGood developer app](https://developers.launchgood.com/docs/create-an-app) with the `campaigns:read` scope and set `LG_CLIENT_ID` and `LG_CLIENT_SECRET` as [server-side environment variables](https://vercel.com/docs/environment-variables). The function keeps the credentials off the page. The campaign section stays hidden when the endpoint is unavailable.
 
-| File | What it holds |
-|---|---|
-| `index.html` | Page structure and icons |
-| `style.css` | All styling and the responsive layout |
-| `app.js` | Map, prayer times, city support, every view and its logic |
-| `i18n.js` | Interface text |
-| `routes-isb.js` | Road routes between the Islamabad sample iftars (OSRM, OpenStreetMap data) |
-| `api/campaigns.js` | Server function that searches LaunchGood, so the key stays off the page |
-| `img/` | Day and dusk artwork for the first screen |
+## Source and credits
 
-## Backend
+| File | Purpose |
+| --- | --- |
+| `index.html`, `style.css`, `i18n.js` | Page layout, desktop and phone styles, and interface text |
+| `app.js` | City and prayer times, maps, meal matching, delivery and volunteer flows |
+| `routes-isb.js` | Bundled OSRM road routes for the Islamabad sample |
+| `api/campaigns.js` | Vercel function for live LaunchGood food campaigns |
+| `img/` | Day and dusk artwork for the opening view |
 
-Almost everything runs in the browser and talks to free public services. The one exception is `api/campaigns.js`, a Vercel function that calls the LaunchGood API.
-
-To turn it on, create an app in [LaunchGood's developer settings](https://developers.launchgood.com/docs/create-an-app) with the `campaigns:read` scope, then set `LG_CLIENT_ID` and `LG_CLIENT_SECRET` as environment variables on Vercel. Without them the giving section stays hidden and the rest of the app works as usual.
-
-| Piece | Service | Key needed |
-|---|---|---|
-| Map engine (3D buildings, tilt, rotate) | MapLibre GL JS | No |
-| Night and Streets map styles | OpenFreeMap vector tiles (OpenStreetMap data) | No |
-| Satellite | Esri World Imagery | No |
-| 3D terrain and hill shading | Mapzen terrain tiles on AWS Open Data | No |
-| Road routes and drive times | OSRM public router | No |
-| City search, place lookup, mosques for a new city | OpenStreetMap Nominatim | No |
-| Time zone and weather at iftar | Open-Meteo | No |
-| Iftar and sehri times | Calculated in the browser (sunset; Fajr at 18°) | — |
-| QR code in Share | qrcode.js | — |
-| Food campaigns on Deliveries | LaunchGood API | Yes, on the server |
-| Verse and recitation after a delivery | Quran.com | No |
-
-The public OSRM and Nominatim servers are for light use. If the site gets real traffic, host your own or switch to a paid provider.
-
-## Data
-
-Sample drives are seeded per city on first visit. Everything a visitor changes is saved in **their own browser** (localStorage), so sign-ups, seats and deliveries are not shared between visitors or devices yet. To share them, connect a database such as Supabase or Firebase and replace `save()` and the `st.drives / st.hand / st.claims / st.resv` arrays in `app.js`.
-
-## Deploy
-
-The live site is served by GitHub Pages from the `main` branch. Any static host also works (Netlify, Vercel, Cloudflare Pages).
+The map uses MapLibre GL JS, OpenStreetMap data through OpenFreeMap, Esri satellite imagery, and Mapzen terrain. OSRM provides road routing, Nominatim handles place search, and Open-Meteo supplies weather and time zone data. Share links use qrcode.js. The interface uses DM Sans, Barlow Condensed and Amiri Quran. Claude assisted with implementation, and Codex helped draft the build brief.
