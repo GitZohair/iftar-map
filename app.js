@@ -301,8 +301,10 @@ function countBar(d, bare) {
 }
 function timeBar(p, wide) {
   const a = p.set, span = Math.max(1, p.by - a), pct = t => (clamp((t - a) / span, 0, 1) * 100).toFixed(1), seg = (f, t, c, l) => `<i class="${c}" style="flex:${Math.max(.1, (t - f) / MIN)} 0 0">${l || ''}</i>`;
+  // keep the time labels apart when the stops are close together
+  const pk = Math.max(wide ? 20 : 8, +pct(p.pick)), ar = wide ? Math.max(pk + 15, +pct(p.arr)) : pk + Math.max(19, pct(p.arr) - pct(p.pick));
   return `<div class="tline"><div class="tl-b">${seg(a, p.pick, '', wide ? 'To kitchen' : '')}${seg(p.pick, p.leave, '')}${seg(p.leave, p.arr, 'go', wide ? 'Drive' : '')}${seg(p.arr, p.by, 'free', `${p.early} min to spare`)}</div>
-    <div class="tl-l">${wide ? `<span class="st"><b>${fmtT(a)}</b>${a > now() + MIN ? 'Leave' : 'Now'}</span>` : ''}<span style="left:${wide ? pct(p.pick) : Math.max(8, +pct(p.pick))}%"><b>${fmtT(p.pick)}</b>Pickup</span><span style="left:${wide ? pct(p.arr) : Math.max(8, +pct(p.pick)) + Math.max(19, pct(p.arr) - pct(p.pick))}%"><b>${fmtT(p.arr)}</b>Arrives</span><span class="en"><b>${fmtT(p.by)}</b>Maghrib</span></div></div>`;
+    <div class="tl-l">${wide ? `<span class="st"><b>${fmtT(a)}</b>${a > now() + MIN ? 'Leave' : 'Now'}</span>` : ''}<span style="left:${pk}%"><b>${fmtT(p.pick)}</b>Pickup</span><span style="left:${ar}%"><b>${fmtT(p.arr)}</b>Arrives</span><span class="en"><b>${fmtT(p.by)}</b>Maghrib</span></div></div>`;
 }
 
 /* ================= routing (OSRM) ================= */
