@@ -4,135 +4,63 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Iftar Map · Community iftars near you</title>
-<meta name="description" content="Find a seat at iftar, share extra meals, or lend a hand before maghrib. A live map of community iftar drives in your city — anywhere in the world.">
-<meta name="theme-color" content="#060914">
+<meta name="description" content="Iftar Map matches iftars that have extra meals with nearby iftars that are short, and gets a volunteer driver there before maghrib.">
+<meta name="theme-color" content="#141926">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c1840'/%3E%3Cpath d='M19 7a9 9 0 1 0 6 15 7 7 0 1 1-6-15z' fill='%23f7c55f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="preload" as="image" href="img/dusk-sky.webp">
+<link rel="preload" as="image" href="img/dusk-land.webp">
+<link rel="stylesheet" href="style.css?v=23">
+<script>
+/* Motion follows the system setting. "Turn on motion" in the footer (or ?motion=on) overrides it in this browser. */
+(function () {
+  var mm = window.matchMedia.bind(window), on = false;
+  try { var q = new URLSearchParams(location.search).get('motion'); if (q) localStorage.setItem('iftarmap.motion', q); on = localStorage.getItem('iftarmap.motion') === 'on'; } catch (e) { /* private mode */ }
+  window.systemCalm = mm('(prefers-reduced-motion: reduce)').matches;
+  if (!window.systemCalm) return;
+  if (!on) { document.documentElement.classList.add('calm'); return; }
+  window.matchMedia = function (s) { return /reduced-motion/.test(s) ? { matches: false, media: s, addEventListener: function () {}, removeEventListener: function () {}, addListener: function () {}, removeListener: function () {} } : mm(s); };
+})();
+</script>
 </head>
 <body>
 <a class="skip" href="#main" data-t="skip">Skip to content</a>
 
-<header class="top">
+<header class="top" id="top">
   <div class="top-in">
-    <a class="brand" href="#explore" aria-label="Iftar Map">
-      <span class="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe19a"/><stop offset="1" stop-color="#f2a93b"/></linearGradient></defs><path d="M24 8a12 12 0 1 0 8 20 9.5 9.5 0 1 1-8-20z" fill="url(#bm)"/><path d="M29 9l1 2.2 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="#ffe19a"/></svg></span>
-      <span class="brand-name">Iftar<b>Map</b></span>
-    </a>
+    <a class="brand" href="#explore" aria-label="Iftar Map"><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20.5 3.5a13 13 0 1 0 8.2 20.6A10.6 10.6 0 1 1 20.500 3.5z" fill="#f3b562"/></svg></span><span class="brand-name">Iftar Map</span></a>
     <nav class="tabs" id="tabs" aria-label="Sections"></nav>
     <div class="top-r">
       <button class="clock" id="clock" data-act="city" type="button"></button>
-      <button class="ibtn hide-s" data-act="share" aria-label="Share" title="Share"><svg class="i"><use href="#i-share"/></svg></button>
-      <button class="btn gold" data-act="add"><svg class="i"><use href="#i-plus"/></svg><span data-t="add"></span></button>
+      <button class="ibtn" data-act="share" aria-label="Share" title="Share"><svg class="i"><use href="#i-share"/></svg></button>
+      <button class="btn sm" data-act="add"><span data-t="add"></span></button>
     </div>
   </div>
 </header>
 
 <section class="hero" id="hero">
-  <div class="scene" aria-hidden="true">
-    <svg viewBox="0 0 1600 760" preserveAspectRatio="xMidYMax slice">
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040714"/><stop offset=".42" stop-color="#0b1838"/><stop offset=".68" stop-color="#16305a"/><stop offset=".86" stop-color="#3d4a6e"/><stop offset="1" stop-color="#c7845e"/></linearGradient>
-        <radialGradient id="moonGlow"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".5"/><stop offset=".4" stop-color="#ffcf7a" stop-opacity=".15"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>
-        <radialGradient id="horizon" cx=".62" cy="1" r=".7"><stop offset="0" stop-color="#ffb36b" stop-opacity=".45"/><stop offset="1" stop-color="#ffb070" stop-opacity="0"/></radialGradient>
-        <linearGradient id="hA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2c52"/><stop offset="1" stop-color="#101d3b"/></linearGradient>
-        <linearGradient id="hB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1c39"/><stop offset="1" stop-color="#0a142b"/></linearGradient>
-        <linearGradient id="hC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#091128"/><stop offset="1" stop-color="#060914"/></linearGradient>
-        <linearGradient id="sil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22325e"/><stop offset=".35" stop-color="#121e40"/><stop offset="1" stop-color="#080e22"/></linearGradient>
-        <linearGradient id="silF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2d58"/><stop offset="1" stop-color="#111d3e"/></linearGradient>
-        <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffcf7a" stop-opacity="0"/><stop offset=".5" stop-color="#ffcf7a" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></linearGradient>
-        <radialGradient id="glowM" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb86b" stop-opacity=".55"/><stop offset="1" stop-color="#ffb86b" stop-opacity="0"/></radialGradient>
-        <radialGradient id="lamp"><stop offset="0" stop-color="#ffd27a" stop-opacity=".85"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
-        <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".72" stop-color="#060914" stop-opacity="0"/><stop offset="1" stop-color="#060914"/></linearGradient>
-        <linearGradient id="fadeL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#060914" stop-opacity=".8"/><stop offset=".45" stop-color="#060914" stop-opacity=".2"/><stop offset=".7" stop-color="#060914" stop-opacity="0"/></linearGradient>
-        <filter id="blur6"><feGaussianBlur stdDeviation="6"/></filter>
-      </defs>
-      <rect width="1600" height="760" fill="url(#sky)"/>
-      <rect width="1600" height="760" fill="url(#horizon)"/>
-      <g class="stars" fill="#fff">
-        <circle cx="60" cy="60" r="1.4"/><circle cx="180" cy="130" r="1"/><circle cx="300" cy="40" r="1.7"/><circle cx="410" cy="170" r="1"/><circle cx="520" cy="80" r="1.3"/><circle cx="640" cy="30" r="1"/><circle cx="700" cy="150" r="1.5"/><circle cx="820" cy="60" r="1"/><circle cx="900" cy="200" r="1.2"/><circle cx="980" cy="110" r="1.6"/><circle cx="1080" cy="40" r="1"/><circle cx="1500" cy="90" r="1.4"/><circle cx="1560" cy="220" r="1"/><circle cx="1430" cy="30" r="1"/><circle cx="1180" cy="230" r="1"/><circle cx="260" cy="240" r=".9"/><circle cx="120" cy="300" r="1"/><circle cx="560" cy="260" r=".9"/><circle cx="760" cy="270" r="1"/><circle cx="1000" cy="300" r=".8"/><circle cx="350" cy="320" r=".8"/><circle cx="1470" cy="320" r=".9"/>
-      </g>
-      <path class="shoot" d="M640 60 l-120 60" stroke="url(#moonGlow)" stroke-width="2" stroke-linecap="round"/>
-      <circle cx="880" cy="150" r="230" fill="url(#moonGlow)"/>
-      <g class="moonpos"><g class="moon"><path d="M890 72a82 82 0 1 0 46 146 66 66 0 1 1-46-146z" fill="#ffe7a8"/><circle cx="852" cy="130" r="7" fill="#f2d48c" opacity=".6"/><circle cx="830" cy="176" r="5" fill="#f2d48c" opacity=".5"/></g>
-      <path d="M962 100l3 7 7.5 1-5.5 5 1.5 7.5-6.5-3.7-6.5 3.7 1.5-7.5-5.5-5 7.5-1z" fill="#ffe7a8" class="twk"/></g>
-      <g class="cloud" opacity=".35" fill="#9fb4e6"><ellipse cx="300" cy="380" rx="160" ry="14"/><ellipse cx="380" cy="370" rx="90" ry="12"/></g>
-      <g class="cloud c2" opacity=".25" fill="#ffc9a8"><ellipse cx="1050" cy="420" rx="200" ry="12"/><ellipse cx="1120" cy="410" rx="110" ry="10"/></g>
-      <!-- distant hills -->
-      <path d="M0 500 C160 470 260 480 380 458 S620 440 760 462 S1000 436 1160 450 S1420 430 1600 448 V760 H0Z" fill="url(#hA)" opacity=".7"/>
-      <path d="M0 540 C140 520 300 532 440 515 S700 506 860 522 S1120 500 1280 516 S1500 508 1600 512 V760 H0Z" fill="url(#hB)"/>
-      <!-- far skyline -->
-      <g fill="url(#silF)" opacity=".9">
-        <rect x="40" y="566" width="70" height="60"/><path d="M48 568 C48 546 64 540 75 526 C86 540 102 546 102 568Z"/>
-        <rect x="128" y="540" width="7" height="86"/><path d="M127 542 l4.5 -18 l4.5 18z"/>
-        <rect x="160" y="580" width="50" height="40"/><rect x="214" y="568" width="36" height="52"/>
-        <rect x="262" y="560" width="96" height="60"/><path d="M274 562 C274 534 292 526 310 508 C328 526 346 534 346 562Z"/>
-        <rect x="372" y="508" width="8" height="112"/><rect x="369" y="540" width="14" height="4" rx="1"/><path d="M371 510 l5 -20 l5 20z"/>
-        <rect x="400" y="584" width="60" height="36"/><rect x="470" y="572" width="40" height="48"/>
-        <rect x="1110" y="574" width="44" height="46"/><rect x="1160" y="560" width="30" height="60"/>
-        <rect x="1196" y="556" width="130" height="64"/><path d="M1214 558 C1214 520 1240 510 1261 488 C1282 510 1308 520 1308 558Z"/>
-        <rect x="1180" y="486" width="9" height="134"/><path d="M1179 488 l5.5 -24 l5.5 24z"/><rect x="1176" y="520" width="17" height="4" rx="1"/>
-        <rect x="1334" y="486" width="9" height="134"/><path d="M1333 488 l5.5 -24 l5.5 24z"/><rect x="1330" y="520" width="17" height="4" rx="1"/>
-        <rect x="1360" y="580" width="54" height="40"/><rect x="1420" y="566" width="80" height="54"/><path d="M1430 568 C1430 546 1446 540 1460 524 C1474 540 1490 546 1490 568Z"/>
-        <rect x="1516" y="530" width="7" height="90"/><path d="M1515 532 l4.5 -18 l4.5 18z"/><rect x="1540" y="578" width="60" height="42"/>
-      </g>
-      <g class="city" fill="#ffcf7a" opacity=".8">
-        <rect x="58" y="584" width="4" height="6" rx="2"/><rect x="86" y="584" width="4" height="6" rx="2"/><rect x="176" y="592" width="3" height="5"/><rect x="226" y="584" width="3" height="5"/><rect x="290" y="580" width="5" height="8" rx="2.5"/><rect x="306" y="580" width="5" height="8" rx="2.5"/><rect x="322" y="580" width="5" height="8" rx="2.5"/><rect x="420" y="596" width="3" height="5"/><rect x="486" y="588" width="3" height="5"/><rect x="1124" y="590" width="3" height="5"/><rect x="1234" y="578" width="5" height="9" rx="2.5"/><rect x="1258" y="578" width="5" height="9" rx="2.5"/><rect x="1282" y="578" width="5" height="9" rx="2.5"/><rect x="1440" y="584" width="4" height="7" rx="2"/><rect x="1474" y="584" width="4" height="7" rx="2"/><rect x="1560" y="594" width="3" height="5"/>
-      </g>
-      <!-- the mosque -->
-      <ellipse cx="880" cy="600" rx="380" ry="70" fill="url(#glowM)" opacity=".55"/>
-      <g fill="none" stroke="#0e1834" stroke-width="5" stroke-linecap="round">
-        <path d="M688 610 C690 586 686 562 694 532"/><path d="M694 532 q-22 -8 -40 6"/><path d="M694 532 q22 -10 40 4"/><path d="M694 532 q-12 -18 -30 -20"/><path d="M694 532 q12 -18 30 -18"/><path d="M694 532 q0 -18 6 -26"/>
-        <path d="M1072 610 C1070 590 1074 570 1066 548"/><path d="M1066 548 q-22 -8 -38 6"/><path d="M1066 548 q22 -10 38 4"/><path d="M1066 548 q-12 -16 -28 -18"/><path d="M1066 548 q12 -16 28 -16"/>
-      </g>
-      <g fill="url(#sil)">
-        <rect x="760" y="528" width="240" height="92" rx="2"/>
-        <path d="M770 532 C770 506 790 498 800 486 C810 498 830 506 830 532Z"/>
-        <path d="M930 532 C930 506 950 498 960 486 C970 498 990 506 990 532Z"/>
-        <rect x="826" y="500" width="108" height="32" rx="4"/>
-        <path d="M820 504 C820 446 856 432 880 398 C904 432 940 446 940 504Z"/>
-        <rect x="878.5" y="372" width="3" height="28" rx="1"/>
-        <rect x="727" y="440" width="14" height="180"/><rect x="722" y="488" width="24" height="7" rx="2"/><rect x="730" y="414" width="8" height="30"/><rect x="725" y="440" width="18" height="5" rx="2"/><path d="M728 416 L734 386 L740 416Z"/>
-        <rect x="1019" y="440" width="14" height="180"/><rect x="1014" y="488" width="24" height="7" rx="2"/><rect x="1022" y="414" width="8" height="30"/><rect x="1017" y="440" width="18" height="5" rx="2"/><path d="M1020 416 L1026 386 L1032 416Z"/>
-      </g>
-      <path class="fin" d="M884.5 360a7 7 0 1 0 0 11 5.6 5.6 0 1 1 0-11z" fill="#ffe7a8"/>
-      <path d="M820 504 C820 446 856 432 880 398 C904 432 940 446 940 504" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
-      <g fill="#ffcf7a" class="win">
-        <path d="M773 600v-16a7 7 0 0 1 14 0v16z" opacity=".75"/><path d="M813 600v-16a7 7 0 0 1 14 0v16z"/><path d="M933 600v-16a7 7 0 0 1 14 0v16z"/><path d="M973 600v-16a7 7 0 0 1 14 0v16z" opacity=".75"/>
-        <path d="M847 600v-20a9 9 0 0 1 18 0v20z" opacity=".85"/><path d="M895 600v-20a9 9 0 0 1 18 0v20z" opacity=".85"/>
-        <path d="M868 620v-36a12 12 0 0 1 24 0v36z" fill="#ffe2a0"/>
-        <rect x="846" y="508" width="6" height="14" rx="3"/><rect x="866" y="508" width="6" height="14" rx="3"/><rect x="888" y="508" width="6" height="14" rx="3"/><rect x="908" y="508" width="6" height="14" rx="3"/>
-        <rect x="732" y="458" width="4" height="9" rx="2"/><rect x="732" y="520" width="4" height="9" rx="2"/><rect x="1024" y="458" width="4" height="9" rx="2"/><rect x="1024" y="520" width="4" height="9" rx="2"/>
-      </g>
-      <!-- ground -->
-      <path d="M0 616 C200 608 400 614 600 612 S1000 616 1200 610 S1450 614 1600 612 V760 H0Z" fill="url(#hC)"/>
-      <!-- lanterns -->
-      <g class="lantern l1"><line x1="0" y1="0" x2="0" y2="110" stroke="#c9a45a" stroke-width="1.6"/><circle cx="0" cy="142" r="54" fill="url(#lamp)"/><path d="M-14 110h28l7 14-7 38h-28l-7-38z" fill="#e8a83a"/><path d="M-9 124h18l3 9-3 23h-18l-3-23z" fill="#ffe29a"/><path d="M-14 162h28l-4 8h-20z" fill="#b97a1f"/></g>
-      <g class="lantern l2"><line x1="0" y1="0" x2="0" y2="60" stroke="#c9a45a" stroke-width="1.6"/><circle cx="0" cy="88" r="40" fill="url(#lamp)"/><path d="M-10 60h20l5 11-5 29h-20l-5-29z" fill="#e8a83a"/><path d="M-7 71h14l2 7-2 18h-14l-2-18z" fill="#ffe29a"/></g>
-      <g class="lantern l3"><line x1="0" y1="0" x2="0" y2="150" stroke="#c9a45a" stroke-width="1.6"/><circle cx="0" cy="180" r="44" fill="url(#lamp)"/><path d="M-11 150h22l6 12-6 32h-22l-6-32z" fill="#e8a83a"/><path d="M-7 162h14l3 8-3 20h-14l-3-20z" fill="#ffe29a"/></g>
-      <rect width="1600" height="760" fill="url(#fadeL)" class="fadeL"/>
-      <rect width="1600" height="760" fill="url(#fade)"/>
-    </svg>
+  <div class="sky" aria-hidden="true">
+    <img class="s-dusk" src="img/dusk-sky.webp" alt=""><img class="s-day" src="img/day-sky.webp" alt="">
+    <div class="sun-x"><div class="sun-y" id="sun"><i></i></div></div>
+    <img class="l-dusk" src="img/dusk-land.webp" alt=""><img class="l-day" src="img/day-land.webp" alt="">
   </div>
   <div class="hero-in">
     <div class="hero-copy">
-      <div class="pills"><span class="eyebrow"><span class="live-dot"></span><span data-t="eyebrow"></span></span><button class="hijri" id="hijri" data-act="city" hidden></button></div>
-      <h1><span data-t="h1a"></span> <em data-t="h1b"></em></h1>
+      <h1><span data-t="h1a"></span><span data-t="h1b"></span></h1>
       <p class="lead" data-t="sub"></p>
       <div class="cta">
-        <a class="btn gold lg" href="#seats"><svg class="i"><use href="#i-seat"/></svg><span data-t="ctaSeat"></span></a>
-        <a class="btn glass lg" href="#explore" data-act="ctaShare"><svg class="i"><use href="#i-box"/></svg><span data-t="ctaShare"></span></a>
-        <a class="btn glass lg" href="#volunteer"><svg class="i"><use href="#i-hand"/></svg><span data-t="ctaVol"></span></a>
+        <button class="btn gold lg" data-act="count" data-t="ctaShare"></button>
+        <a class="btn lg" href="#drive" data-t="ctaDrive"></a>
       </div>
-      <div class="trust"><span><svg class="i"><use href="#i-check"/></svg><span data-t="tr1"></span></span><span><svg class="i"><use href="#i-check"/></svg><span data-t="tr2"></span></span><span><svg class="i"><use href="#i-check"/></svg><span data-t="tr3"></span></span></div>
     </div>
-    <aside class="cd" id="cd" aria-live="off"></aside>
+    <aside class="cdown" id="cd" aria-live="off"></aside>
   </div>
-  <div class="stats" id="stats"></div>
+  <div class="strip" id="strip"></div>
 </section>
+<section class="how" id="how"></section>
 <main id="main" tabindex="-1">
   <!-- EXPLORE -->
   <section class="view explore" id="v-explore">
@@ -146,29 +74,23 @@
           <button class="mbtn" data-act="fit" data-ta="fit"><svg class="i"><use href="#i-fit"/></svg></button>
         </div>
         <div class="legend" id="legend"></div>
+        <div class="nav" id="nav" hidden></div>
       </div>
       <aside class="panel" id="panel">
-        <div class="ph">
-          <div class="ph-t"><h2 data-t="mapTitle"></h2><span class="count-b" id="count"></span></div>
-          <p class="vsub" data-t="mapSub"></p>
-        </div>
+        <div class="ph"><h2 id="pTitle"></h2><p id="pSum"></p></div>
         <div class="search">
           <svg class="i"><use href="#i-search"/></svg>
-          <input id="q" type="search" autocomplete="off" data-tp="searchPh">
+          <input id="q" type="search" autocomplete="off" data-tp="searchPh" data-ta="searchPh">
         </div>
-        <div class="chips" id="chips"></div>
-        <div class="prow">
-          <label class="sel"><svg class="i"><use href="#i-cal"/></svg><select id="when"></select></label>
-          <label class="sel"><svg class="i"><use href="#i-sort"/></svg><select id="sort"></select></label>
-        </div>
+        <div class="chips" id="chips" role="group" aria-label="Show"></div>
         <div class="pscroll" id="pscroll">
           <div id="matches"></div>
-          <div class="lhead"><h3 data-t="listed"></h3><span class="demo-pill" style="height:24px;font-size:11px"><svg class="i"><use href="#i-info"/></svg><span data-t="demoS"></span></span></div>
+          <div class="lhead"><h3 data-t="listed"></h3><select id="when" aria-label="When"></select><select id="sort" aria-label="Order"></select></div>
           <div id="list" class="list"></div>
         </div>
       </aside>
-      <div class="mobswitch" id="mobswitch"></div>
-    </div>
+      <aside class="panel" id="dpanel" aria-label="Driver"></aside>
+          </div>
   </section>
 
   <section class="view" id="v-handoffs" hidden></section>
@@ -178,9 +100,10 @@
 
 <footer class="foot">
   <div class="foot-in">
-    <div class="brand sm"><span class="brand-mark"><svg viewBox="0 0 40 40"><path d="M24 8a12 12 0 1 0 8 20 9.5 9.5 0 1 1-8-20z" fill="#f7c55f"/></svg></span><span class="brand-name">Iftar<b>Map</b></span></div>
+    <div class="brand"><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20.5 3.5a13 13 0 1 0 8.2 20.6A10.6 10.6 0 1 1 20.500 3.5z" fill="#f3b562"/></svg></span><span class="brand-name">Iftar Map</span></div>
     <p data-t="footer"></p>
     <span class="sp"></span>
+    <button class="btn ghost sm" data-act="motion" id="motion" hidden></button>
     <button class="btn ghost sm" data-act="reset"><svg class="i"><use href="#i-reset"/></svg><span data-t="reset"></span></button>
   </div>
 </footer>
@@ -234,7 +157,8 @@
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="i18n.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="i18n.js?v=23"></script>
+<script src="routes-isb.js?v=23"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>

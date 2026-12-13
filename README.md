@@ -1,13 +1,15 @@
 # Iftar Map
 
-A live map of community iftar drives in any city: find a seat at iftar, share extra meals, volunteer for a shift, and track meal handoffs from kitchen to table.
+A live map of community iftar drives in any city: find a seat at iftar, share extra meals, volunteer for a shift, and follow each delivery from kitchen to table.
 
 **Live site:** https://m-oiz.github.io/iftar-map/
 
 ## Features
 
 - **Explore**: a 3D map (night, streets and satellite styles) of every drive, each with its service-area ring, real road routes and drive times, and smart matches from kitchens with spare meals to drives that are short.
-- **Handoffs**: suggested matches and a live board that moves each handoff through Offered → Accepted → Picked up → Delivered.
+- **Deliveries**: a kitchen's extra is what it packed minus its own guests and a few held back. Each pairing adds up the trip to the kitchen, loading, the drive in iftar traffic and the handover, and is only offered if the food lands at least 10 minutes before maghrib. Runs that would be late are shown as turned down.
+- **Driver**: accept a request, follow turn-by-turn directions to the kitchen and the drop-off, then the host confirms the boxes. Organizer and driver tabs in the same browser stay in sync.
+- **Sample evening**: the demo runs on sample iftars and a simulated clock that starts an hour before maghrib, with drives sped up. Switch to real time on the first screen, or use "Restart sample evening" in the footer.
 - **Volunteer**: shifts grouped by day (with Hijri dates), with Driver, Serving and Set-up roles you can claim.
 - **Guest seats**: reserve a seat and get a boarding-pass style reservation with a code.
 - **Any city**: pick from 14 cities or search any city worldwide, or use your location. Iftar and sehri times follow the city's own time zone, and the map is seeded with real mosques and community centres from OpenStreetMap.
@@ -27,10 +29,12 @@ Then open http://localhost:5178. Location access needs `localhost` or `https`, s
 
 | File | What it holds |
 |---|---|
-| `index.html` | Page structure, hero artwork, icons |
+| `index.html` | Page structure and icons |
 | `style.css` | All styling and the responsive layout |
 | `app.js` | Map, prayer times, city support, every view and its logic |
 | `i18n.js` | Interface text |
+| `routes-isb.js` | Road routes between the Islamabad sample iftars (OSRM, OpenStreetMap data) |
+| `img/` | Day and dusk artwork for the first screen |
 
 ## Backend
 
@@ -52,7 +56,7 @@ The public OSRM and Nominatim servers are for light use. If the site gets real t
 
 ## Data
 
-Sample drives are seeded per city on first visit. Everything a visitor changes is saved in **their own browser** (localStorage), so sign-ups, seats and handoffs are not shared between visitors yet. To share them, connect a database such as Supabase or Firebase and replace `save()` and the `st.drives / st.hand / st.claims / st.resv` arrays in `app.js`.
+Sample drives are seeded per city on first visit. Everything a visitor changes is saved in **their own browser** (localStorage), so sign-ups, seats and deliveries are not shared between visitors or devices yet. To share them, connect a database such as Supabase or Firebase and replace `save()` and the `st.drives / st.hand / st.claims / st.resv` arrays in `app.js`.
 
 ## Deploy
 
